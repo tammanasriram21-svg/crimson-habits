@@ -1,0 +1,18 @@
+{
+  "name": "Crimson Habits — Daily Habit Tracker",
+  "short_name": "Crimson Habits",
+  "description": "Full-red daily habit tracker with streaks, 7-day history, and offline support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7f1d1d",
+  "theme_color": "#b91c1c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
