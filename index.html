@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b91c1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Crimson Habits" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>Crimson Habits — Daily Habit Tracker</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -26,12 +33,19 @@
     .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .date-label { font-size: 0.85rem; font-weight: 500; color: #fecaca; letter-spacing: 0.02em; margin-bottom: 4px; }
     h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; }
+    .hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
     .summary-pill {
       display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; font-size: 0.82rem; font-weight: 700;
       padding: 7px 12px; border-radius: 999px; white-space: nowrap; transition: background 0.2s ease, transform 0.2s ease;
     }
     .summary-pill.all-done { background: #ffffff; color: var(--red-700); border-color: #ffffff; }
+    .install-btn {
+      display: none; align-items: center; gap: 5px; background: #ffffff; color: var(--red-700);
+      border: none; border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: 0.78rem;
+      font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(69, 10, 10, 0.2);
+    }
+    .install-btn.visible { display: inline-flex; }
     .progress-wrap { margin-bottom: 16px; }
     .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: #fee2e2; margin-bottom: 6px; }
     .progress-track { width: 100%; height: 10px; background: rgba(69, 10, 10, 0.35); border-radius: 999px; overflow: hidden; }
@@ -142,7 +156,10 @@
           <p class="date-label" id="today-date"></p>
           <h1>Crimson Habits</h1>
         </div>
-        <div class="summary-pill" id="summary-counter">0 of 3 done today</div>
+        <div class="hero-actions">
+          <div class="summary-pill" id="summary-counter">0 of 3 done today</div>
+          <button type="button" class="install-btn" id="install-btn">Install App</button>
+        </div>
       </div>
       <div class="progress-wrap">
         <div class="progress-meta"><span>Today's progress</span><span id="progress-percent">0%</span></div>
@@ -209,8 +226,10 @@
     let habits = loadHabits();
     let currentFilter = 'all';
     let toastTimer = null;
+    let deferredInstallPrompt = null;
     const dateEl = document.getElementById('today-date');
     const counterEl = document.getElementById('summary-counter');
+    const installBtn = document.getElementById('install-btn');
     const progressPercentEl = document.getElementById('progress-percent');
     const progressFillEl = document.getElementById('progress-fill');
     const statCompletedEl = document.getElementById('stat-completed');
@@ -312,6 +331,23 @@
         render();
       });
     });
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.classList.add('visible');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.classList.remove('visible');
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
     render();
   </script>
 </body>
