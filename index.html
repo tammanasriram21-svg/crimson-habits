@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crimson Habits — Daily Habit Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --red-950: #450a0a; --red-900: #7f1d1d; --red-800: #991b1b; --red-700: #b91c1c;
+      --red-600: #dc2626; --red-500: #ef4444; --red-400: #f87171; --red-200: #fecaca;
+      --red-100: #fee2e2; --red-50: #fef2f2; --surface: #ffffff; --text-main: #2a0a0a; --text-muted: #7f4343;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(155deg, #7f1d1d 0%, #b91c1c 48%, #dc2626 100%);
+      color: var(--text-main); min-height: 100vh; display: flex; align-items: flex-start;
+      justify-content: center; padding: 24px 16px 40px;
+    }
+    .app-shell {
+      width: 100%; max-width: 560px; background: #fff8f8; border-radius: 22px;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(69, 10, 10, 0.42);
+      border: 1px solid rgba(254, 202, 202, 0.5);
+    }
+    .hero { background: linear-gradient(135deg, var(--red-900) 0%, var(--red-600) 100%); color: #ffffff; padding: 26px 24px 22px; }
+    .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .date-label { font-size: 0.85rem; font-weight: 500; color: #fecaca; letter-spacing: 0.02em; margin-bottom: 4px; }
+    h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; }
+    .summary-pill {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; font-size: 0.82rem; font-weight: 700;
+      padding: 7px 12px; border-radius: 999px; white-space: nowrap; transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .summary-pill.all-done { background: #ffffff; color: var(--red-700); border-color: #ffffff; }
+    .progress-wrap { margin-bottom: 16px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: #fee2e2; margin-bottom: 6px; }
+    .progress-track { width: 100%; height: 10px; background: rgba(69, 10, 10, 0.35); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #fecaca 0%, #ffffff 100%); border-radius: 999px; transition: width 0.28s ease; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat-card { background: rgba(69, 10, 10, 0.26); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; padding: 10px 12px; text-align: center; }
+    .stat-value { font-size: 1.2rem; font-weight: 800; color: #ffffff; line-height: 1.2; }
+    .stat-label { font-size: 0.72rem; color: #fecaca; margin-top: 2px; font-weight: 500; }
+    .content { padding: 20px 22px 24px; }
+    .add-form { display: flex; gap: 8px; margin-bottom: 16px; }
+    .add-input {
+      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--red-200);
+      background: #ffffff; color: var(--text-main); font-family: inherit; font-size: 0.95rem; outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .add-input::placeholder { color: #b47a7a; }
+    .add-input:focus { border-color: var(--red-600); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+    .category-select {
+      padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--red-200); background: #ffffff;
+      color: var(--red-900); font-family: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; outline: none;
+    }
+    .category-select:focus { border-color: var(--red-600); }
+    .add-btn {
+      padding: 12px 18px; border: none; border-radius: 12px; background: var(--red-600); color: #ffffff;
+      font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .add-btn:hover { background: var(--red-700); }
+    .add-btn:active { transform: scale(0.98); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-tabs { display: inline-flex; background: var(--red-100); padding: 4px; border-radius: 10px; gap: 4px; }
+    .filter-tab {
+      border: none; background: transparent; color: var(--red-800); font-family: inherit; font-size: 0.82rem;
+      font-weight: 600; padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .filter-tab.active { background: var(--red-600); color: #ffffff; }
+    .reset-btn {
+      border: 1.5px solid var(--red-200); background: #ffffff; color: var(--red-700); font-family: inherit;
+      font-size: 0.8rem; font-weight: 600; padding: 6px 11px; border-radius: 9px; cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .reset-btn:hover { background: var(--red-50); border-color: var(--red-400); }
+    .habit-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .habit-card {
+      background: #ffffff; border: 1.5px solid var(--red-200); border-radius: 14px; padding: 13px 14px;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .habit-card:hover { border-color: var(--red-400); box-shadow: 0 4px 14px rgba(185, 28, 28, 0.08); }
+    .habit-card.done { background: var(--red-50); border-color: var(--red-500); }
+    .habit-row { display: flex; align-items: center; gap: 12px; }
+    .habit-toggle {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: transparent;
+      border: none; cursor: pointer; text-align: left; font-family: inherit; color: inherit; padding: 2px 0;
+    }
+    .check-circle {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--red-400); background: #ffffff;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.9rem; font-weight: 800;
+      color: transparent; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .habit-card.done .check-circle { background: var(--red-600); border-color: var(--red-600); color: #ffffff; }
+    .habit-info { flex: 1; min-width: 0; }
+    .habit-name { display: block; font-size: 0.98rem; font-weight: 600; color: var(--text-main); line-height: 1.35; word-break: break-word; }
+    .habit-card.done .habit-name { text-decoration: line-through; color: var(--text-muted); }
+    .habit-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; flex-wrap: wrap; }
+    .tag-chip { font-size: 0.72rem; font-weight: 700; color: var(--red-700); background: var(--red-100); padding: 2px 8px; border-radius: 999px; }
+    .streak-badge { font-size: 0.75rem; font-weight: 700; color: var(--red-800); }
+    .delete-btn {
+      border: none; background: transparent; color: #c08484; width: 32px; height: 32px; border-radius: 8px;
+      font-size: 1.05rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .delete-btn:hover { background: var(--red-100); color: var(--red-700); }
+    .week-strip { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--red-200); }
+    .week-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .week-day-label { font-size: 0.66rem; font-weight: 600; color: var(--text-muted); }
+    .week-dot {
+      width: 18px; height: 18px; border-radius: 6px; background: var(--red-100); border: 1px solid var(--red-200);
+      display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: transparent;
+    }
+    .week-dot.today { border-color: var(--red-600); border-width: 1.5px; }
+    .week-dot.filled { background: var(--red-600); border-color: var(--red-600); color: #ffffff; }
+    .empty-state {
+      text-align: center; padding: 32px 16px; background: #ffffff; border: 1.5px dashed var(--red-200);
+      border-radius: 14px; color: var(--text-muted); font-size: 0.92rem;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--red-950); color: #ffffff; font-size: 0.85rem; font-weight: 600; padding: 10px 16px;
+      border-radius: 999px; box-shadow: 0 10px 25px rgba(69, 10, 10, 0.35); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 480px) {
+      .hero { padding: 20px 18px 18px; }
+      .content { padding: 16px; }
+      .add-form { flex-wrap: wrap; }
+      .add-input { flex: 1 1 100%; }
+      .category-select { flex: 1; padding: 10px; }
+      .add-btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <p class="date-label" id="today-date"></p>
+          <h1>Crimson Habits</h1>
+        </div>
+        <div class="summary-pill" id="summary-counter">0 of 3 done today</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta"><span>Today's progress</span><span id="progress-percent">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="stat-completed">0</div><div class="stat-label">Done Today</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-streak">0d</div><div class="stat-label">Best Streak</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Check-ins</div></div>
+      </div>
+    </header>
+    <section class="content">
+      <form class="add-form" id="add-form">
+        <input type="text" id="habit-input" class="add-input" placeholder="Add a new daily habit..." maxlength="60" aria-label="New habit name" />
+        <select id="habit-category" class="category-select" aria-label="Habit category">
+          <option value="Health">Health</option>
+          <option value="Study">Study</option>
+          <option value="Focus">Focus</option>
+          <option value="Personal">Personal</option>
+        </select>
+        <button type="submit" class="add-btn">+ Add</button>
+      </form>
+      <div class="toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="Filter habits">
+          <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button type="button" class="filter-tab" data-filter="active" role="tab" aria-selected="false">Remaining</button>
+          <button type="button" class="filter-tab" data-filter="done" role="tab" aria-selected="false">Completed</button>
+        </div>
+        <button type="button" class="reset-btn" id="reset-today-btn">Reset Today</button>
+      </div>
+      <ul class="habit-list" id="habit-list"></ul>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const STORAGE_KEY = 'crimson_habits_v1';
+    function getDateKey(offsetDays = 0) {
+      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getLast7Days() {
+      const days = [];
+      for (let i = -6; i <= 0; i++) {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
+        days.push({ key: getDateKey(i), label: d.toLocaleDateString(undefined, { weekday: 'narrow' }), isToday: i === 0 });
+      }
+      return days;
+    }
+    const DEFAULT_HABITS = [
+      { id: 1, name: 'Drink 8 glasses of water', category: 'Health', completedDates: [] },
+      { id: 2, name: 'Read for 20 minutes', category: 'Study', completedDates: [] },
+      { id: 3, name: 'Walk for 30 minutes', category: 'Health', completedDates: [] }
+    ];
+    function loadHabits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return DEFAULT_HABITS.map((h) => ({ ...h, completedDates: [...h.completedDates] }));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+      return DEFAULT_HABITS.map((h) => ({ ...h, completedDates: [...h.completedDates] }));
+    }
+    function saveHabits() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(habits)); } catch (e) {} }
+    let habits = loadHabits();
+    let currentFilter = 'all';
+    let toastTimer = null;
+    const dateEl = document.getElementById('today-date');
+    const counterEl = document.getElementById('summary-counter');
+    const progressPercentEl = document.getElementById('progress-percent');
+    const progressFillEl = document.getElementById('progress-fill');
+    const statCompletedEl = document.getElementById('stat-completed');
+    const statStreakEl = document.getElementById('stat-streak');
+    const statTotalEl = document.getElementById('stat-total');
+    const listEl = document.getElementById('habit-list');
+    const addForm = document.getElementById('add-form');
+    const habitInput = document.getElementById('habit-input');
+    const categorySelect = document.getElementById('habit-category');
+    const resetBtn = document.getElementById('reset-today-btn');
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const toastEl = document.getElementById('toast');
+    dateEl.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    function showToast(message) {
+      toastEl.textContent = message; toastEl.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+    function isDoneToday(habit) { return habit.completedDates.includes(getDateKey(0)); }
+    function computeStreak(habit) {
+      const dateSet = new Set(habit.completedDates); let streak = 0;
+      let offset = dateSet.has(getDateKey(0)) ? 0 : -1;
+      while (dateSet.has(getDateKey(offset))) { streak++; offset--; }
+      return streak;
+    }
+    function toggleHabit(id) {
+      const habit = habits.find((h) => h.id === id); if (!habit) return;
+      const todayKey = getDateKey(0); const idx = habit.completedDates.indexOf(todayKey);
+      if (idx >= 0) habit.completedDates.splice(idx, 1); else habit.completedDates.push(todayKey);
+      saveHabits(); render();
+    }
+    function addHabit(name, category) {
+      const trimmed = name.trim();
+      if (!trimmed) { showToast('Enter a habit name first'); habitInput.focus(); return; }
+      habits.unshift({ id: Date.now(), name: trimmed, category, completedDates: [] });
+      saveHabits(); render(); showToast(`Added "${trimmed}"`);
+    }
+    function deleteHabit(id) {
+      const target = habits.find((h) => h.id === id);
+      habits = habits.filter((h) => h.id !== id);
+      saveHabits(); render(); if (target) showToast(`Removed "${target.name}"`);
+    }
+    function resetToday() {
+      const todayKey = getDateKey(0); let changed = 0;
+      habits.forEach((h) => { const idx = h.completedDates.indexOf(todayKey); if (idx >= 0) { h.completedDates.splice(idx, 1); changed++; } });
+      if (changed === 0) { showToast('Nothing checked off today yet'); return; }
+      saveHabits(); render(); showToast("Reset today's check-ins");
+    }
+    function render() {
+      const last7 = getLast7Days(); const totalCount = habits.length;
+      const doneCount = habits.filter(isDoneToday).length;
+      const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+      const bestStreak = habits.reduce((max, h) => Math.max(max, computeStreak(h)), 0);
+      const totalCheckIns = habits.reduce((sum, h) => sum + h.completedDates.length, 0);
+      if (totalCount > 0 && doneCount === totalCount) { counterEl.textContent = `All ${totalCount} done!`; counterEl.classList.add('all-done'); }
+      else { counterEl.textContent = `${doneCount} of ${totalCount} done today`; counterEl.classList.remove('all-done'); }
+      progressPercentEl.textContent = `${pct}%`; progressFillEl.style.width = `${pct}%`;
+      statCompletedEl.textContent = String(doneCount); statStreakEl.textContent = `${bestStreak}d`; statTotalEl.textContent = String(totalCheckIns);
+      const visibleHabits = habits.filter((h) => currentFilter === 'active' ? !isDoneToday(h) : currentFilter === 'done' ? isDoneToday(h) : true);
+      listEl.innerHTML = '';
+      if (visibleHabits.length === 0) {
+        const empty = document.createElement('li'); empty.className = 'empty-state';
+        empty.textContent = totalCount === 0 ? 'No habits yet. Add your first habit above!' : currentFilter === 'active' ? 'Every habit is complete for today!' : 'No completed habits yet today.';
+        listEl.appendChild(empty); return;
+      }
+      visibleHabits.forEach((habit) => {
+        const done = isDoneToday(habit); const streak = computeStreak(habit);
+        const li = document.createElement('li'); li.className = done ? 'habit-card done' : 'habit-card';
+        const row = document.createElement('div'); row.className = 'habit-row';
+        const toggleBtn = document.createElement('button'); toggleBtn.type = 'button'; toggleBtn.className = 'habit-toggle';
+        toggleBtn.setAttribute('aria-pressed', String(done)); toggleBtn.addEventListener('click', () => toggleHabit(habit.id));
+        const circle = document.createElement('span'); circle.className = 'check-circle'; circle.setAttribute('aria-hidden', 'true'); circle.textContent = '✓';
+        const info = document.createElement('span'); info.className = 'habit-info';
+        const nameSpan = document.createElement('span'); nameSpan.className = 'habit-name'; nameSpan.textContent = habit.name;
+        const meta = document.createElement('span'); meta.className = 'habit-meta';
+        const tag = document.createElement('span'); tag.className = 'tag-chip'; tag.textContent = habit.category || 'Personal';
+        const streakEl = document.createElement('span'); streakEl.className = 'streak-badge'; streakEl.textContent = streak > 0 ? `🔥 ${streak}-day streak` : 'Start streak today';
+        meta.appendChild(tag); meta.appendChild(streakEl); info.appendChild(nameSpan); info.appendChild(meta);
+        toggleBtn.appendChild(circle); toggleBtn.appendChild(info);
+        const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'delete-btn';
+        delBtn.setAttribute('aria-label', `Delete ${habit.name}`); delBtn.textContent = '×'; delBtn.addEventListener('click', () => deleteHabit(habit.id));
+        row.appendChild(toggleBtn); row.appendChild(delBtn);
+        const weekStrip = document.createElement('div'); weekStrip.className = 'week-strip';
+        last7.forEach((day) => {
+          const cell = document.createElement('div'); cell.className = 'week-day';
+          const lbl = document.createElement('span'); lbl.className = 'week-day-label'; lbl.textContent = day.label;
+          const dot = document.createElement('span'); const filled = habit.completedDates.includes(day.key);
+          dot.className = `week-dot${day.isToday ? ' today' : ''}${filled ? ' filled' : ''}`; dot.textContent = filled ? '✓' : '';
+          cell.appendChild(lbl); cell.appendChild(dot); weekStrip.appendChild(cell);
+        });
+        li.appendChild(row); li.appendChild(weekStrip); listEl.appendChild(li);
+      });
+    }
+    addForm.addEventListener('submit', (e) => { e.preventDefault(); addHabit(habitInput.value, categorySelect.value); habitInput.value = ''; });
+    resetBtn.addEventListener('click', resetToday);
+    filterTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        currentFilter = tab.dataset.filter;
+        filterTabs.forEach((t) => { const isActive = t === tab; t.classList.toggle('active', isActive); t.setAttribute('aria-selected', String(isActive)); });
+        render();
+      });
+    });
+    render();
+  </script>
+</body>
+</html>
